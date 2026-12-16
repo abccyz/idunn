@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idunn · 稿 B · 首次安装向导</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .stepper{flex:none;display:flex;align-items:center;justify-content:center;gap:0;padding:14px 0 6px}
+  .step{display:flex;align-items:center;gap:10px;width:250px;position:relative}
+  .step:last-child{width:auto}
+  .step .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:#313338;border:1px solid var(--border);color:var(--faint)}
+  .step.done .num{background:var(--green);border-color:var(--green);color:#fff}
+  .step.active .num{background:var(--accent);border-color:var(--accent);color:#fff}
+  .step .lbl{font-size:13px;font-weight:600}
+  .step .sub{font-size:10px;color:var(--faint);margin-top:1px}
+  .step.done .sub{color:var(--green)} .step.active .sub{color:var(--accent)}
+  .step .line{flex:1;height:2px;background:var(--border);margin:0 12px;border-radius:1px}
+  .wizard{flex:1;min-height:0;padding:8px 0 0;display:flex;flex-direction:column}
+  .wizard-inner{width:980px;max-width:calc(100% - 48px);margin:0 auto;display:flex;flex-direction:column;min-height:0;flex:1}
+  .wizard h1{margin:0;font-size:22px;font-weight:700}
+  .lead{margin:6px 0 16px;color:var(--muted);font-size:13px}
+  .wizard-grid{display:grid;grid-template-columns:580px 1fr;gap:16px;height:400px;flex:none}
+  .vnc-wrap{display:flex;min-height:0}
+  .vnc-wrap .vnc{flex:1}
+  .progress-card{padding:16px 18px;display:flex;flex-direction:column;min-height:0}
+  .progress-card h3{margin:0 0 10px;font-size:14px;font-weight:700}
+  .prow{display:flex;align-items:center;gap:10px;height:36px;font-size:12px}
+  .prow .sym{width:14px;font-weight:700;flex:none}
+  .prow .sym.ok{color:var(--green)} .prow .sym.run{color:var(--accent)} .prow .sym.idle{color:var(--faint)}
+  .prow .state{margin-left:auto;font-size:10px}
+  .prow .state.ok{color:var(--green)} .prow .state.run{color:var(--accent)} .prow .state.idle{color:var(--faint)}
+  .prow.idle .name{color:var(--faint)}
+  .tip{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--panel2);font-size:11px;color:var(--muted);line-height:1.7}
+  .tip .t{color:var(--accent);font-weight:700;margin-bottom:2px}
+  .advanced{margin-top:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;flex:none}
+  .advanced summary{display:flex;align-items:center;gap:12px;height:56px;padding:0 18px;cursor:pointer;list-style:none}
+  .advanced summary::-webkit-details-marker{display:none}
+  .advanced summary .t{font-size:13px;font-weight:700}
+  .advanced summary .s{font-size:12px;color:var(--faint)}
+  .advanced summary .arrow{margin-left:auto;font-size:12px;color:var(--muted);transition:transform .15s}
+  .advanced[open] summary .arrow{transform:rotate(180deg)}
+  .adv-body{display:flex;gap:26px;padding:0 18px 14px;color:var(--muted);font-size:12px}
+  .adv-body b{color:var(--text);font-weight:600}
+  .bottom-bar{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 56px;background:var(--top);border-top:1px solid var(--border)}
+  .bottom-bar .btn.primary{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app draft-b">
+  <header class="topbar">
+    <span class="logo">I</span><span class="app-title">Idunn</span>
+    <span class="chip">一键运行 macOS</span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm">环境检查</button>
+  </header>
+
+  <div class="stepper">
+    <div class="step done"><span class="num">✓</span><div><div class="lbl">准备</div><div class="sub">已完成</div></div><span class="line"></span></div>
+    <div class="step active"><span class="num">2</span><div><div class="lbl">安装系统</div><div class="sub">进行中</div></div><span class="line"></span></div>
+    <div class="step"><span class="num">3</span><div><div class="lbl">初始化</div><div class="sub">待完成</div></div><span class="line"></span></div>
+    <div class="step"><span class="num">4</span><div><div class="lbl">运行</div><div class="sub">待完成</div></div></div>
+  </div>
+
+  <main class="wizard">
+    <div class="wizard-inner">
+      <h1>首次安装 macOS 26 Tahoe</h1>
+      <p class="lead">Idunn 会自动准备固件与磁盘，你只需在安装向导中确认。</p>
+
+      <div class="wizard-grid">
+        <div class="vnc-wrap">
+          <div class="vnc">
+            <div class="vnc-screen">
+              <div class="mac-menubar"><span class="brand">Recovery</span><span>File</span><span>Edit</span><span>Utilities</span><span>Window</span></div>
+              <div class="mac-dialog">
+                <div class="orb"></div>
+                <div class="dt">macOS Tahoe</div>
+                <div class="ds">将安装到磁盘 “Untitled”</div>
+                <div class="disk-icon">macOS</div>
+                <div class="ds">Untitled</div>
+                <div class="bar"><i style="width:72%"></i></div>
+                <div class="ds small">剩余约 2 小时 5 分钟</div>
+                <button class="mac-btn">继续</button>
+              </div>
+            </div>
+            <div class="vnc-hint">等待安装器就绪…</div>
+          </div>
+        </div>
+
+        <aside class="card progress-card">
+          <h3>安装进度</h3>
+          <div class="prow"><span class="sym ok">✓</span><span class="name">下载并校验恢复镜像</span><span class="state ok">已完成</span></div>
+          <div class="prow"><span class="sym ok">✓</span><span class="name">生成 OpenCore 配置</span><span class="state ok">已完成</span></div>
+          <div class="prow"><span class="sym ok">✓</span><span class="name">创建 80 GB 磁盘</span><span class="state ok">已完成</span></div>
+          <div class="prow"><span class="sym run">●</span><span class="name">抹盘并安装 macOS</span><span class="state run">进行中</span></div>
+          <div class="prow idle"><span class="sym idle">○</span><span class="name">创建用户账户</span><span class="state idle">待完成</span></div>
+          <div class="prow idle"><span class="sym idle">○</span><span class="name">保存为模板</span><span class="state idle">待完成</span></div>
+          <div class="tip">
+            <div class="t">提示</div>
+            在恢复界面打开 Disk Utility 抹盘，退出后选择 Reinstall macOS Tahoe；进入桌面后再点「保存为模板」。
+          </div>
+        </aside>
+      </div>
+
+      <details class="advanced">
+        <summary>
+          <span class="t">高级设置</span>
+          <span class="s">内存 16 GB · CPU 4 核 · Apple SMC 密钥</span>
+          <span class="arrow">▽</span>
+        </summary>
+        <div class="adv-body">
+          <span>内存 <b>16 GB</b></span>
+          <span>CPU 核心 <b>4</b></span>
+          <span>显示 <b>2560 × 1600</b></span>
+          <span>Apple SMC 密钥 <b>••••••••••••••••</b></span>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <span class="dot"></span>
+    <span class="status-text">安装器准备中…</span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm">停止</button>
+    <button class="btn ghost sm" disabled>保存为模板</button>
+    <button class="btn primary sm">自动安装（实验性）</button>
+  </footer>
+</div>
+</body>
+</html>

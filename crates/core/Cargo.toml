@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "idunn-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["native-tls", "gzip"] }
+flate2 = "1"
+plist = "1"
+roxmltree = "0.21"
+lzma-rs = "0.3"
+serde = { version = "1", features = ["derive"] }
+sha1 = "0.10"
+md-5 = "0.10"
+bzip2 = "0.6"
+sha2 = "0.10"
+num-bigint = "0.4"
+udif = "0.5"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sysinfo = "0.40"
+fatfs = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", features = ["std"] }
+objc2-foundation = "0.3"
+objc2-virtualization = "0.3"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWindow", "NSView", "NSResponder", "NSGraphics"] }
+block2 = "0.6"

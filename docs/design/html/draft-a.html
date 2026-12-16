@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idunn · 稿 A · 控制台优先</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .content{flex:1;min-height:0;display:flex;gap:24px;padding:14px 24px 12px}
+  .sidebar{width:300px;flex:none;min-height:0;display:flex;flex-direction:column}
+  .target-card{margin-top:6px;padding:14px 16px 12px}
+  .target-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .target-head h2{margin:0;font-size:18px;font-weight:700}
+  .target-desc{margin:6px 0 0;color:var(--muted);font-size:11px}
+  .ready-row{display:flex;align-items:center;gap:8px;font-size:12px}
+  .ready-row .val{margin-left:auto;color:var(--faint);font-size:11px}
+  .run-btn{width:100%;margin-top:12px}
+  .secondary-row{display:flex;gap:10px;margin-top:10px}
+  .secondary-row .btn{flex:1;padding:0 8px;font-size:11px;height:32px}
+  .config-row{display:flex;align-items:center;height:30px;font-size:12px;color:var(--muted)}
+  .config-row .val{margin-left:auto;color:var(--text)}
+  .config-row .val.dim{color:var(--muted)}
+  .smc-input{display:flex;gap:8px;margin-top:4px}
+  .input{flex:1;height:32px;border-radius:8px;background:var(--input);border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;padding:0 12px;letter-spacing:1px;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap}
+  .hint{font-size:10px;color:var(--faint);margin-top:6px}
+  .console-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
+  .console-head{display:flex;align-items:center;gap:10px;flex:none}
+  .console-head h3{margin:0;font-size:15px;font-weight:700}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:#20312a;border:1px solid #2e5640;color:#7ec895;font-size:11px;font-weight:600}
+  .pill .dot{width:8px;height:8px}
+  .banner{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#302b1e;border:1px solid #5e4f28;min-height:54px}
+  .banner .txt{flex:1;min-width:0}
+  .banner .t{color:#f5cb6e;font-size:12px;font-weight:700}
+  .banner .s{color:#c4ba9c;font-size:11px;margin-top:2px}
+  .vnc-wrap{flex:1;min-height:0;display:flex}
+  .vnc-wrap .vnc{flex:1}
+</style>
+</head>
+<body>
+<div class="app draft-a" id="app">
+  <header class="topbar">
+    <span class="logo">I</span>
+    <span class="app-title">Idunn</span>
+    <span class="chip">Linux x86_64 · KVM</span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm">重新检查</button>
+    <button class="btn ghost sm">设置</button>
+  </header>
+
+  <div class="content">
+    <aside class="sidebar">
+      <div class="label">目标系统</div>
+      <div class="card target-card">
+        <div class="target-head">
+          <h2>macOS 26 Tahoe</h2>
+          <span class="chip">x86_64</span>
+        </div>
+        <p class="target-desc">最后一个支持 Intel 的 macOS 版本</p>
+        <div class="divider"></div>
+        <div class="ready-row">
+          <span class="dot"></span>
+          <span>环境就绪</span>
+          <span class="val">7 项通过</span>
+        </div>
+      </div>
+
+      <button class="btn primary lg run-btn" id="runBtn">▶ 运行 macOS</button>
+      <div class="secondary-row">
+        <button class="btn ghost" disabled>保存为模板</button>
+        <button class="btn ghost">自动安装（实验性）</button>
+      </div>
+
+      <div class="section-title">运行配置</div>
+      <div class="config-row">内存<span class="val">16 GB ▽</span></div>
+      <div class="config-row">CPU 核心<span class="val">4 核 ▽</span></div>
+      <div class="config-row">显示<span class="val">2560 × 1600</span></div>
+
+      <div class="section-title">Apple SMC 密钥</div>
+      <div class="smc-input">
+        <div class="input">••••••••••••••••••••</div>
+        <button class="btn ghost sm">保存</button>
+      </div>
+      <div class="hint">仅保存在本机，用于 SMC 仿真</div>
+
+      <div class="section-title" style="display:flex;align-items:center">环境检查<span class="spacer"></span><span class="linklike">查看全部 →</span></div>
+      <div class="checks">
+        <div class="check"><span class="sym ok">✓</span>KVM 硬件虚拟化<span class="val">可用</span></div>
+        <div class="check"><span class="sym ok">✓</span>内存<span class="val">30.7 GB</span></div>
+        <div class="check"><span class="sym ok">✓</span>磁盘可用<span class="val">195 GB</span></div>
+        <div class="check"><span class="sym ok">✓</span>QEMU<span class="val">10.2.1</span></div>
+        <div class="check"><span class="sym warn">⚠</span>IOMMU<span class="val">未加载 vfio-pci</span></div>
+        <div class="check"><span class="sym ok">✓</span>GPU<span class="val">NVIDIA · 软件渲染</span></div>
+      </div>
+    </aside>
+
+    <section class="console-col">
+      <div class="console-head">
+        <h3>控制台</h3>
+        <span class="spacer"></span>
+        <span class="pill" id="sessionPill"><span class="dot" id="sessionDot"></span><span id="sessionText">运行中</span></span>
+        <span class="chip">VNC 5900</span>
+        <button class="btn ghost xs">全屏</button>
+      </div>
+
+      <div class="banner">
+        <div class="txt">
+          <div class="t">首次安装 macOS</div>
+          <div class="s">在恢复界面抹盘（APFS / GUID）并重装系统，完成后保存为模板。</div>
+        </div>
+        <button class="btn ghost sm">查看步骤</button>
+        <button class="btn primary sm">开始自动安装</button>
+      </div>
+
+      <div class="vnc-wrap">
+        <div class="vnc">
+          <div class="vnc-screen">
+            <div class="mac-menubar"><span class="brand">Recovery</span><span>File</span><span>Edit</span><span>Utilities</span><span>Window</span></div>
+            <div class="mac-dialog">
+              <div class="orb"></div>
+              <div class="dt">macOS Tahoe</div>
+              <div class="ds">将安装到磁盘 “Untitled”</div>
+              <div class="disk-icon">macOS</div>
+              <div class="ds">Untitled</div>
+              <div class="bar"><i style="width:86%"></i></div>
+              <div class="ds small">剩余约 2 小时 5 分钟</div>
+              <button class="mac-btn">继续</button>
+            </div>
+          </div>
+          <div class="vnc-hint">点击画面以操控 · 滚轮滚动 · 需要键盘时先点一下画面</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="statusbar">
+    <span class="dot" id="statusDot"></span>
+    <span class="status-text" id="statusText">已连接 · 等待安装</span>
+    <span class="spacer"></span>
+    <button class="btn ghost xs">日志</button>
+    <button class="btn ghost xs">帮助</button>
+  </footer>
+</div>
+<script>
+  const runBtn = document.getElementById('runBtn');
+  let running = true;
+  runBtn.addEventListener('click', () => {
+    running = !running;
+    runBtn.textContent = running ? '■ 停止' : '▶ 运行 macOS';
+    runBtn.classList.toggle('primary', !running);
+    runBtn.classList.toggle('danger', running);
+    const dot = document.getElementById('sessionDot');
+    const pill = document.getElementById('sessionPill');
+    const text = document.getElementById('sessionText');
+    dot.classList.toggle('off', !running);
+    pill.style.background = running ? '#20312a' : '#26282c';
+    pill.style.borderColor = running ? '#2e5640' : '#3f4147';
+    pill.style.color = running ? '#7ec895' : '#8c939c';
+    text.textContent = running ? '运行中' : '未运行';
+    document.getElementById('statusText').textContent = running ? '已连接 · 等待安装' : '已停止';
+    document.getElementById('statusDot').classList.toggle('off', !running);
+    document.getElementById('statusDot').classList.toggle('warn', !running);
+  });
+</script>
+</body>
+</html>

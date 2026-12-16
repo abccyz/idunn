@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idunn · 稿 C · 仪表盘</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .nav{display:flex;gap:26px;margin-left:34px;height:100%;align-items:center}
+  .nav a{height:100%;display:inline-flex;align-items:center;position:relative;color:var(--muted);font-size:14px}
+  .nav a:hover{color:var(--text)}
+  .nav a.active{color:var(--text);font-weight:600}
+  .nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:2px;background:var(--accent);border-radius:1px}
+  .content{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:12px 24px 0}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:none}
+  .stat{height:72px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .stat .k{font-size:11px;color:var(--faint)}
+  .stat .row{display:flex;align-items:center;gap:10px}
+  .stat .v{font-size:16px;font-weight:700}
+  .stat .s{margin-left:auto;font-size:11px;color:var(--faint);text-align:right}
+  .stat .v.green{color:#7ec895}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px}
+  .console-card{display:flex;flex-direction:column;gap:10px;padding:14px;min-height:0}
+  .console-card h3{margin:0;font-size:15px;font-weight:700}
+  .console-top{display:flex;align-items:center;gap:10px;flex:none}
+  .vnc-wrap{flex:1;min-height:0;display:flex}
+  .vnc-wrap .vnc{flex:1}
+  .inspector{display:flex;flex-direction:column;padding:14px 16px 12px;min-height:0}
+  .tabs{display:flex;gap:26px;flex:none;border-bottom:1px solid var(--border);padding-bottom:8px}
+  .tab{padding:0;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;position:relative;padding-bottom:8px;margin-bottom:-9px}
+  .tab.active{color:var(--text);font-weight:600}
+  .tab.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);border-radius:1px}
+  .tab-panel{display:none;flex:1;min-height:0;overflow:auto;padding-top:8px}
+  .tab-panel.active{display:block}
+  .insp-checks{display:flex;flex-direction:column;gap:3px}
+  .insp-checks .check{height:26px}
+  .vfio-row{display:flex;padding:6px 0 2px}
+  .insp-sep{height:1px;background:var(--border);margin:10px 0}
+  .para-title{font-size:12px;font-weight:700;margin:4px 0 6px}
+  .prow{display:flex;align-items:center;height:30px;font-size:12px;color:var(--muted)}
+  .prow .v{margin-left:auto;color:var(--text)}
+  .field-label{font-size:12px;color:var(--muted);margin:12px 0 5px}
+  .smc-row{display:flex;gap:8px}
+  .input{flex:1;height:30px;border-radius:8px;background:var(--input);border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;padding:0 12px;letter-spacing:1px;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap}
+  .hint{font-size:10px;color:var(--faint);margin-top:6px}
+  .template-card{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid #45474d;display:flex;align-items:center;gap:10px}
+  .template-card .t{font-size:12px;font-weight:700}
+  .template-card .s{font-size:11px;color:var(--faint);margin-top:2px}
+  .hb{display:flex;flex-direction:column;gap:10px;font-size:12px;color:var(--muted);line-height:1.7}
+  .hb b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="app draft-c">
+  <header class="topbar">
+    <span class="logo">I</span><span class="app-title">Idunn</span>
+    <nav class="nav" aria-label="主导航">
+      <a href="#" class="active">概览</a><a href="#">虚拟机</a><a href="#">设置</a><a href="#">日志</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="chip">Linux x86_64 · KVM</span>
+  </header>
+
+  <div class="content">
+    <div class="stat-row">
+      <div class="card stat"><div class="k">宿主</div><div class="row"><span class="v">Linux x86_64</span><span class="s">KVM · 30.7 GB 内存</span></div></div>
+      <div class="card stat"><div class="k">目标</div><div class="row"><span class="v">macOS 26 Tahoe</span><span class="s">x86_64 · 80 GB 磁盘</span></div></div>
+      <div class="card stat"><div class="k">会话</div><div class="row"><span class="dot"></span><span class="v green">运行中</span><span class="s">VNC 127.0.0.1:5900</span></div></div>
+    </div>
+
+    <div class="main-grid">
+      <section class="card console-card">
+        <div class="console-top">
+          <h3>控制台</h3><span class="spacer"></span>
+          <button class="btn ghost xs">适应窗口</button>
+          <button class="btn ghost xs">100%</button>
+          <button class="btn ghost xs">全屏</button>
+        </div>
+        <div class="vnc-wrap">
+          <div class="vnc">
+            <div class="vnc-screen">
+              <div class="mac-menubar"><span class="brand">Recovery</span><span>File</span><span>Edit</span><span>Utilities</span><span>Window</span></div>
+              <div class="mac-dialog">
+                <div class="orb"></div>
+                <div class="dt">macOS Tahoe</div>
+                <div class="ds">将安装到磁盘 “Untitled”</div>
+                <div class="disk-icon">macOS</div>
+                <div class="ds">Untitled</div>
+                <div class="bar"><i style="width:86%"></i></div>
+                <div class="ds small">剩余约 2 小时 5 分钟</div>
+                <button class="mac-btn">继续</button>
+              </div>
+            </div>
+            <div class="vnc-hint">点击画面以操控 · 滚轮滚动 · 需要键盘时先点一下画面</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card inspector">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="env">环境</button>
+          <button class="tab" data-tab="params">参数</button>
+          <button class="tab" data-tab="help">帮助</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-env">
+          <div class="insp-checks">
+            <div class="check"><span class="sym ok">✓</span>KVM 硬件虚拟化<span class="val">可用</span></div>
+            <div class="check"><span class="sym ok">✓</span>CPU 虚拟化<span class="val">VT-x / AMD-V</span></div>
+            <div class="check"><span class="sym warn">⚠</span>IOMMU<span class="val">15 组 · vfio-pci 未加载</span></div>
+            <div class="check"><span class="sym ok">✓</span>内存<span class="val">30.7 GB</span></div>
+            <div class="check"><span class="sym ok">✓</span>磁盘可用<span class="val">195 GB</span></div>
+            <div class="check"><span class="sym ok">✓</span>QEMU<span class="val">10.2.1</span></div>
+            <div class="check"><span class="sym ok">✓</span>GPU<span class="val">NVIDIA · 软件渲染</span></div>
+          </div>
+          <div class="vfio-row"><span class="spacer"></span><button class="btn ghost xs">绑定到 VFIO</button></div>
+          <div class="insp-sep"></div>
+          <div class="para-title">运行参数</div>
+          <div class="prow">内存<span class="v">16 GB ▽</span></div>
+          <div class="prow">CPU 核心<span class="v">4 核 ▽</span></div>
+          <div class="prow">系统盘<span class="v">80 GB</span></div>
+          <div class="field-label">Apple SMC 密钥</div>
+          <div class="smc-row"><div class="input">••••••••••••••••••••</div><button class="btn ghost sm">保存</button></div>
+          <div class="hint">仅保存在本机，用于 SMC 仿真</div>
+          <div class="template-card">
+            <div><div class="t">模板</div><div class="s">尚未保存安装模板</div></div>
+            <span class="spacer"></span>
+            <button class="btn primary sm">保存为模板</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-params">
+          <div class="para-title">运行参数</div>
+          <div class="prow">内存<span class="v">16 GB ▽</span></div>
+          <div class="prow">CPU 核心<span class="v">4 核 ▽</span></div>
+          <div class="prow">显示<span class="v">2560 × 1600</span></div>
+          <div class="prow">系统盘<span class="v">80 GB</span></div>
+          <div class="hint">运行中修改需要重启虚拟机才生效。</div>
+          <div class="field-label">Apple SMC 密钥</div>
+          <div class="smc-row"><div class="input">••••••••••••••••••••</div><button class="btn ghost sm">保存</button></div>
+        </div>
+
+        <div class="tab-panel" id="tab-help">
+          <div class="hb">
+            <div><b>首次安装</b><br>在恢复界面打开 Disk Utility 抹盘（APFS / GUID），退出后选择 Reinstall macOS Tahoe，按向导确认后等待安装。</div>
+            <div><b>保存模板</b><br>进入 macOS 桌面后点击「保存为模板」，下次启动直接从模板恢复。</div>
+            <div><b>键盘 / 鼠标</b><br>先点击画面获得焦点，然后直接输入；滚轮用于滚动。</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer class="statusbar">
+    <span class="dot"></span>
+    <span class="status-text">已连接 · 等待安装</span>
+    <span class="spacer"></span>
+    <button class="btn ghost xs">自动安装（实验性）</button>
+    <button class="btn ghost xs">重置模板</button>
+    <button class="btn danger xs">停止</button>
+  </footer>
+</div>
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.classList.remove('active'));
+      panels.forEach((p) => p.classList.remove('active'));
+      tab.classList.add('active');
+      const panel = document.getElementById('tab-' + tab.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

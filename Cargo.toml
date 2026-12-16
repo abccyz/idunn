@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/app", "crates/helper", "crates/cli"]
+
+[workspace.package]
+version = "0.2.81"
+edition = "2024"
+license = "GPL-3.0-or-later"

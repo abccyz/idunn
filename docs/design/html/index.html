@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idunn · 界面重设计 · HTML 原型</title>
+<style>
+  :root{--bg:#1e1f22;--panel:#2b2d31;--border:#3f4147;--text:#f2f3f5;--muted:#b5bac1;--faint:#8c939c;--accent:#5865f2}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0d0e10;color:var(--text);font:14px/1.6 "Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(1060px,calc(100vw - 40px));margin:0 auto;padding:40px 0 56px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff}
+  h1{margin:0;font-size:24px}
+  .sub{margin:6px 0 26px;color:var(--muted);font-size:13px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .thumb{height:150px;background:#17181b;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding:14px}
+  .thumb .mock{width:100%;height:100%;border-radius:6px;background:#222428;display:flex;gap:6px;padding:8px}
+  .thumb .side{width:34%;border-radius:4px;background:#2c2e33}
+  .thumb .main{flex:1;border-radius:4px;background:#15171a;border:1px solid #2c2f34;display:flex;align-items:center;justify-content:center}
+  .thumb .box{width:46%;height:52%;border-radius:5px;background:#34363a}
+  .thumb .top{width:100%;height:22%;border-radius:4px;background:#2c2e33;margin-bottom:6px}
+  .thumb .twocol{flex:1;display:flex;gap:6px}.thumb .twocol .main{height:100%}.thumb .twocol .col{width:32%;border-radius:4px;background:#2c2e33}
+  .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+  .body h2{margin:0 0 4px;font-size:16px}
+  .body p{margin:0;color:var(--muted);font-size:12px;flex:1}
+  .go{margin-top:12px;color:var(--accent);font-size:12px;font-weight:600}
+  .note{margin-top:22px;color:var(--faint);font-size:12px;line-height:1.8}
+  @media (max-width:860px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="logo">I</span><h1>Idunn 界面重设计 · HTML 原型</h1></div>
+  <p class="sub">静态 HTML/CSS 原型，用来确认布局与交互方向；不是最终 iced 实现。窗口内按钮大多只做视觉与局部交互演示。</p>
+  <div class="cards">
+    <a class="card" href="draft-a.html">
+      <div class="thumb"><div class="mock"><div class="side"></div><div class="main"><div class="box"></div></div></div></div>
+      <div class="body"><h2>稿 A · 控制台优先</h2><p>左侧目标与配置，右侧固定控制台，首次安装用横幅引导。日常一键运行的主推方案。</p><div class="go">打开原型 →</div></div>
+    </a>
+    <a class="card" href="draft-b.html">
+      <div class="thumb"><div class="mock"><div style="flex:1;display:flex;flex-direction:column"><div class="top"></div><div class="twocol"><div class="main"><div class="box"></div></div><div class="col"></div></div></div></div></div>
+      <div class="body"><h2>稿 B · 首次安装向导</h2><p>4 步进度条 + 控制台 + 安装进度卡；面向首次使用者，任务阶段清晰。</p><div class="go">打开原型 →</div></div>
+    </a>
+    <a class="card" href="draft-c.html">
+      <div class="thumb"><div class="mock"><div style="flex:1;display:flex;flex-direction:column"><div class="top"></div><div class="twocol"><div class="main"><div class="box"></div></div><div class="col"></div></div></div></div></div>
+      <div class="body"><h2>稿 C · 仪表盘</h2><p>状态卡 + 左控制台 + 右 Inspector（环境 / 参数 / 帮助）；排障与高级配置信息密度更高。</p><div class="go">打开原型 →</div></div>
+    </a>
+  </div>
+  <div class="note">
+    交互演示：稿 A 点击「运行 macOS / 停止」可切换会话状态；稿 B「高级设置」可展开；稿 C 右侧页签可切换；所有页面按钮有 hover/focus 样式。<br>
+    返回设计说明：<a href="../ui-redesign.md" style="color:#8b95ff">ui-redesign.md</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,932 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Idunn — 在 Linux 上，一键运行 macOS</title>
+  <meta name="description" content="Idunn 是运行在 Linux 桌面上的 macOS 虚拟机应用：自动获取并校验恢复镜像、组装 OpenCore、创建系统盘，用 QEMU/KVM 一键启动 macOS，支持内嵌控制台、模板快照与 VFIO 直通。">
+  <meta name="theme-color" content="#0b0c0d">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Idunn — 在 Linux 上，一键运行 macOS">
+  <meta property="og:description" content="从镜像下载、OpenCore 组装到启动与快照，Idunn 把运行 macOS 的每一步做成一条流水线。">
+  <meta property="og:locale" content="zh_CN">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Idunn",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Linux",
+    "softwareVersion": "0.2.81",
+    "description": "在 Linux 桌面上用 QEMU/KVM 与 OpenCore 一键运行 macOS 的桌面应用。",
+    "downloadUrl": "https://github.com/abccyz/idunn/releases/latest",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "sameAs": [
+      "https://github.com/tiann/iDroid"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="currentColor"/>
+      <path d="M22 16h20v6h-7v20h7v6H22v-6h7V22h-7z" fill="#0b0c0d"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M5 12h14m-6-6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24">
+      <path d="M12 5v14m-6-6 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.2 4.2L19 7"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.18c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.66.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+    </symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24">
+      <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.8 7.5 9.5 4.4-1.7 7.5-4.9 7.5-9.5V6z"/>
+      <path d="m8.5 12 2.4 2.4 4.6-4.8"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="13" rx="2"/>
+      <path d="M8 21h8m-4-4v4"/>
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5z"/>
+      <path d="m3 12 9 5 9-5"/>
+      <path d="m3 16 9 5 9-5"/>
+    </symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24">
+      <rect x="7" y="7" width="10" height="10" rx="1.5"/>
+      <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+    </symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24">
+      <rect x="2.5" y="6" width="19" height="12" rx="2"/>
+      <circle cx="8" cy="12" r="2.5"/>
+      <path d="M13 9.5h5m-5 5h5M6 18v3m12-3v3"/>
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M4 9v6h4l5 4V5L8 9z"/>
+      <path d="M16 9a4 4 0 0 1 0 6m2.5-8.5a8 8 0 0 1 0 11"/>
+    </symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24">
+      <path d="M3 12h4l2.5-7 5 14 2.5-7h4"/>
+    </symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24">
+      <path d="m4 7 5 5-5 5m8 0h8"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="11" height="11" rx="2"/>
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M14 4h6v6m0-6-9 9"/>
+      <path d="M11 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+    </symbol>
+    <symbol id="i-git" viewBox="0 0 24 24">
+      <circle cx="6" cy="5" r="2.5"/>
+      <circle cx="6" cy="19" r="2.5"/>
+      <circle cx="18" cy="9" r="2.5"/>
+      <path d="M6 7.5v9M8.5 17c5 0 7-2 7-5.5"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.5v13l11-6.5z"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Idunn 首页">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-mark"></use></svg></span>
+        <span class="brand-text"><strong>IDUNN</strong><small>macOS on Linux</small></span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#features">特色功能</a>
+        <a href="#layouts">界面</a>
+        <a href="#how">运行流程</a>
+        <a href="#download">下载</a>
+        <a href="#faq">常见问题</a>
+        <a href="#credits">鸣谢</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-link" href="https://github.com/tiann/iDroid/tree/main/idunn" target="_blank" rel="noopener noreferrer">
+          <svg class="icon icon--fill" aria-hidden="true"><use href="#i-github"></use></svg><span>GitHub</span>
+        </a>
+        <a class="btn btn-primary btn-sm header-cta" href="#download">立即下载</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="打开导航菜单">
+          <svg class="icon nav-icon-open" aria-hidden="true"><use href="#i-menu"></use></svg>
+          <svg class="icon nav-icon-close" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav class="mobile-nav" aria-label="移动端导航">
+        <a href="#features">特色功能</a>
+        <a href="#layouts">界面</a>
+        <a href="#how">运行流程</a>
+        <a href="#download">下载</a>
+        <a href="#faq">常见问题</a>
+        <a href="#credits">鸣谢</a>
+        <a href="https://github.com/tiann/iDroid/tree/main/idunn" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+      </nav>
+      <a class="btn btn-primary mobile-cta" href="#download">下载 Idunn</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="release-pill"><i aria-hidden="true"></i>Idunn 0.1.0 · Linux x86_64 · KVM</span>
+          <h1 class="hero-title">在 Linux 上，<br><span class="hl">一键运行</span> macOS<span class="h-dot" aria-hidden="true"></span></h1>
+          <p class="hero-lede">Idunn 把恢复镜像、OpenCore、虚拟磁盘和虚拟机串成一条流水线。打开应用，选好目标，点一下——在熟悉的窗口里进入 macOS。</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#download">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+              下载 Idunn
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#how">
+              看它如何工作
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+            </a>
+          </div>
+          <ul class="hero-proof" aria-label="产品要点">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>不用手动组装 OpenCore</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>镜像与组件运行时获取</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>GPL-3.0 开源</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+          <div class="shot-tabs" role="tablist" aria-label="产品界面预览">
+            <button class="shot-tab" id="shot-tab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="shot-dashboard" data-shot="dashboard">仪表盘</button>
+            <button class="shot-tab" id="shot-tab-wizard" type="button" role="tab" aria-selected="false" aria-controls="shot-wizard" data-shot="wizard" tabindex="-1">安装向导</button>
+            <button class="shot-tab" id="shot-tab-install" type="button" role="tab" aria-selected="false" aria-controls="shot-install" data-shot="install" tabindex="-1">安装画面</button>
+          </div>
+
+          <div class="window-wrap">
+            <div class="product-window">
+              <div class="shot-panel" id="shot-dashboard" role="tabpanel" aria-labelledby="shot-tab-dashboard">
+                <img src="assets/app-dashboard.png" width="1280" height="820" alt="Idunn 仪表盘界面：宿主、目标、会话状态卡，内嵌控制台与环境检查面板" fetchpriority="high">
+              </div>
+              <div class="shot-panel" id="shot-wizard" role="tabpanel" aria-labelledby="shot-tab-wizard" hidden>
+                <img src="assets/app-wizard.png" width="1280" height="820" alt="Idunn 首次安装向导界面：准备、安装系统、初始化、运行四步进度">
+              </div>
+              <div class="shot-panel" id="shot-install" role="tabpanel" aria-labelledby="shot-tab-install" hidden>
+                <img src="assets/installer-running.png" width="1160" height="800" alt="Idunn 窗口中的 macOS 安装器，显示正在安装 macOS Tahoe 与剩余时间">
+              </div>
+            </div>
+            <span class="float-chip float-chip--tl"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg>KVM 硬件虚拟化就绪</span>
+            <span class="float-chip float-chip--br"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>模板快照已保存</span>
+          </div>
+
+          <div class="shot-meta">
+            <p id="shot-caption">宿主、目标、会话一屏掌握；环境检查与运行参数触手可及。</p>
+            <span class="shot-index" id="shot-index" aria-hidden="true">01 / 03</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section features" id="features">
+      <div class="container">
+        <header class="section-head reveal">
+          <span class="eyebrow">FEATURES // 特色功能</span>
+          <h2>不是一层壳，<br>是一整套运行闭环。</h2>
+          <p class="section-sub">从检测硬件、准备镜像到启动、操作和保存快照，Idunn 把运行 macOS 需要的每一步做成产品能力，而不是留给你拼命令。</p>
+        </header>
+
+        <div class="bento">
+          <article class="feature feature--7 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">01</span></span>
+            </div>
+            <h3>一条流水线，从零到桌面。</h3>
+            <p>自动识别宿主平台与虚拟化后端，选中对应的 macOS 目标；随后获取恢复镜像、组装 OpenCore 与驱动、创建系统盘并启动。下载、校验、准备、运行，在一个应用里走完。</p>
+            <div class="pipeline" aria-hidden="true">
+              <div class="pipe-step"><span>01</span><strong>获取镜像</strong></div>
+              <div class="pipe-step"><span>02</span><strong>校验签名</strong></div>
+              <div class="pipe-step"><span>03</span><strong>组装引导</strong></div>
+              <div class="pipe-step is-active"><span>04</span><strong>启动运行</strong></div>
+            </div>
+          </article>
+
+          <article class="feature feature--5 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chip"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">02</span></span>
+            </div>
+            <h3>把 CPU 的力气，借给 macOS。</h3>
+            <p>Linux x86_64 上使用 QEMU + KVM 硬件虚拟化，按宿主 CPU 选择合适型号并保留 macOS 依赖的指令特性，让系统直接跑在硬件虚拟化之上。</p>
+            <div class="chip-visual" aria-hidden="true">
+              <div class="chip"><strong>KVM</strong><span>QEMU · x86_64</span></div>
+              <div class="chip-meta">
+                <span><i></i>VT-x / AMD-V</span>
+                <span><i></i>CPU 型号自动匹配</span>
+                <span><i></i>macOS 26 · x86_64</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature feature--4 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">03</span></span>
+            </div>
+            <h3>每个字节，都有据可查。</h3>
+            <p>恢复镜像支持断点续传与 SHA-1 校验；镜像清单经 RSA-2048 签名验证，并逐块核对 SHA-256。下载中断不用从头再来，坏块也不会被带进安装流程。</p>
+            <div class="verify-visual" aria-hidden="true">
+              <div class="verify-row"><strong>BaseSystem.dmg</strong><span class="verify-ok">已校验</span></div>
+              <div class="verify-bar"><i></i></div>
+              <div class="verify-badges"><span>SHA-1</span><span>RSA-2048</span><span>SHA-256 × N</span></div>
+            </div>
+          </article>
+
+          <article class="feature feature--4 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">04</span></span>
+            </div>
+            <h3>画面和键鼠，都在窗口里。</h3>
+            <p>内嵌 VNC 控制台，鼠标、滚轮与键盘输入直接转发给虚拟机，支持全屏、动态端口，以及把宿主剪贴板里的 ASCII 文本粘贴进 macOS。</p>
+            <div class="keys-visual" aria-hidden="true">
+              <span class="key">Ctrl</span>
+              <span class="key">⌘</span>
+              <span class="key">F11</span>
+              <span class="key">Esc</span>
+              <span class="key key--wide">滚轮</span>
+            </div>
+          </article>
+
+          <article class="feature feature--4 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">05</span></span>
+            </div>
+            <h3>安装一次，之后直接开机。</h3>
+            <p>把已安装的 macOS 保存为磁盘级快照模板。下次启动先恢复系统盘快照，再引导系统；模板可以覆盖更新，也可以重置。</p>
+            <div class="snapshot" aria-hidden="true">
+              <div class="snap"><span class="snap-icon"><svg class="icon"><use href="#i-layers"></use></svg></span><span>系统盘快照</span><span class="snap-tag">installed</span></div>
+              <span class="snap-arrow">↓</span>
+              <div class="snap snap--done"><span class="snap-icon"><svg class="icon"><use href="#i-play"></use></svg></span><span>下次启动直接恢复</span></div>
+            </div>
+          </article>
+
+          <article class="feature feature--6 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-gpu"></use></svg></span>
+              <span class="feature-meta"><span class="feature-flag">实验功能</span><span class="feature-num">06</span></span>
+            </div>
+            <h3>把显卡，直接交给 macOS。</h3>
+            <p>在支持 IOMMU 的 Linux 主机上，按 IOMMU 组把显卡与同组设备绑定到 vfio-pci，直通给虚拟机；特权写入交给窄权限的 polkit helper。</p>
+            <div class="iommu-visual" aria-hidden="true">
+              <span class="iommu-label">IOMMU 组</span>
+              <span class="device-chip">GPU</span>
+              <span class="device-chip">同组设备</span>
+              <span class="iommu-arrow">→</span>
+              <span class="device-chip device-chip--target">vfio-pci</span>
+            </div>
+            <p class="visual-note">真机 GPU 直通仍待 AMD 平台验证。</p>
+          </article>
+
+          <article class="feature feature--3 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">07</span></span>
+            </div>
+            <h3>声音，用原生驱动。</h3>
+            <p>虚拟音频设备采用 USB Audio Class，macOS 自带驱动即可识别，声音经宿主音频系统播放。</p>
+            <div class="audio-visual" aria-hidden="true">
+              <span class="wave"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="audio-label">USB AUDIO</span>
+            </div>
+          </article>
+
+          <article class="feature feature--3 reveal">
+            <div class="feature-top">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span>
+              <span class="feature-meta"><span class="feature-num">08</span></span>
+            </div>
+            <h3>排障，不靠猜。</h3>
+            <p>一键导出诊断包：平台与硬件报告、脱敏设置、每台虚拟机的 QEMU 日志尾部；也可以用 CLI 探测、准备与截图。</p>
+            <div class="diag-visual" aria-hidden="true">
+              <code><span>$</span> idunn-cli diagnose</code>
+              <span class="diag-tag">ZIP</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt layouts" id="layouts">
+      <div class="container">
+        <div class="section-head section-head--split reveal">
+          <div>
+            <span class="eyebrow">INTERFACE // 界面布局</span>
+            <h2>同一套引擎，三种视角。</h2>
+            <p class="section-sub">从第一次安装到日常使用，再到排障调参，界面随场景切换。三套布局共享全部真实功能，选择会被记住。</p>
+          </div>
+          <div class="hotkeys" aria-label="布局切换快捷键">
+            <span>顶栏切换，或按</span>
+            <span class="kbd">Ctrl</span><span class="plus">+</span>
+            <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span>
+          </div>
+        </div>
+
+        <div class="layout-grid">
+          <article class="layout-card reveal">
+            <div class="wire wire--console" aria-hidden="true">
+              <div class="wire-top"><i class="wire-mark"></i><span class="wire-word"></span><span class="wire-tabs"><i class="on"></i><i></i><i></i></span></div>
+              <div class="wire-console-body">
+                <div class="wire-sidebar"><i class="wire-btn"></i><i></i><i></i><i></i><i></i></div>
+                <div class="wire-screen wire-screen--console"><span class="wire-play"></span></div>
+              </div>
+            </div>
+            <div class="layout-title"><h3>控制台优先</h3><span class="kbd">Ctrl 1</span></div>
+            <p>左侧是目标与运行参数，右侧是尽可能大的 VNC 控制台。日常使用，打开就能干活。</p>
+          </article>
+
+          <article class="layout-card reveal">
+            <div class="wire wire--wizard" aria-hidden="true">
+              <div class="wire-top"><i class="wire-mark"></i><span class="wire-word"></span><span class="wire-tabs"><i></i><i class="on"></i><i></i></span></div>
+              <div class="wire-steps"><i class="done"></i><span></span><i class="on"></i><span></span><i></i><span></span><i></i></div>
+              <div class="wire-wizard-body">
+                <div class="wire-screen"><span></span></div>
+                <div class="wire-side-card"><i class="wire-bar"></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="wire-footer"><i></i><span></span></div>
+            </div>
+            <div class="layout-title"><h3>首次安装向导</h3><span class="layout-tags"><span class="tag">默认</span><span class="kbd">Ctrl 2</span></span></div>
+            <p>把准备、安装、运行拆成明确的四步进度；下载速度、剩余时间与提示都在同一页。</p>
+          </article>
+
+          <article class="layout-card reveal">
+            <div class="wire wire--dashboard" aria-hidden="true">
+              <div class="wire-top"><i class="wire-mark"></i><span class="wire-word"></span><span class="wire-tabs"><i></i><i></i><i class="on"></i></span></div>
+              <div class="wire-stats"><i></i><i></i><i></i></div>
+              <div class="wire-dashboard-body">
+                <div class="wire-screen"></div>
+                <div class="wire-inspector"><i class="wire-bar"></i><i></i><i></i><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="layout-title"><h3>仪表盘</h3><span class="kbd">Ctrl 3</span></div>
+            <p>宿主、目标、会话三张状态卡，加上环境检查与运行参数，排障和调参一屏看全。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section journey" id="how">
+      <div class="container journey-grid">
+        <div class="journey-intro reveal">
+          <span class="eyebrow">HOW IT WORKS // 运行流程</span>
+          <h2>复杂的事，<br>在后台做完。</h2>
+          <p class="section-sub">这不是一个只负责启动 QEMU 的外壳。Idunn 理解宿主、准备系统、驱动虚拟机，并把结果保存下来。</p>
+          <div class="journey-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg>
+            <div>
+              <strong>也是可以诊断的工具链</strong>
+              <span>内置 <code>idunn-cli</code>，提供探测、准备、诊断包与 VNC 截图，方便定位问题。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="journey-ui reveal">
+          <div class="stage-tabs" role="tablist" aria-label="运行流程阶段">
+            <button class="stage-tab" id="stage-tab-probe" type="button" role="tab" aria-selected="true" aria-controls="stage-probe" data-stage="probe"><span>01</span>检测</button>
+            <button class="stage-tab" id="stage-tab-prepare" type="button" role="tab" aria-selected="false" aria-controls="stage-prepare" data-stage="prepare" tabindex="-1"><span>02</span>准备</button>
+            <button class="stage-tab" id="stage-tab-install" type="button" role="tab" aria-selected="false" aria-controls="stage-install" data-stage="install" tabindex="-1"><span>03</span>安装</button>
+            <button class="stage-tab" id="stage-tab-template" type="button" role="tab" aria-selected="false" aria-controls="stage-template" data-stage="template" tabindex="-1"><span>04</span>模板</button>
+          </div>
+
+          <div class="stage-panel" id="stage-probe" role="tabpanel" aria-labelledby="stage-tab-probe">
+            <div class="stage-head">
+              <div>
+                <h3>先确认，这台机器准备好了。</h3>
+                <p>环境检查会识别宿主平台、虚拟化后端、内存、磁盘、QEMU、GPU 与 IOMMU，并给出可操作的提示。</p>
+              </div>
+              <span class="stage-badge">只读检查</span>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>idunn-cli probe</span><span class="term-schematic">流程示意</span></div>
+              <pre><code><span class="tok-cmd">$ idunn-cli probe</span>
+<span class="tok-key">平台</span>     Linux x86_64
+<span class="tok-key">后端</span>     QEMU · KVM
+<span class="tok-key">虚拟化</span>   VT-x / AMD-V 可用
+<span class="tok-key">内存</span>     满足最低要求
+<span class="tok-key">磁盘</span>     满足最低要求
+<span class="tok-ok">目标</span>     macOS 26 · x86_64</code></pre>
+            </div>
+            <ul class="stage-points">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>自动识别宿主 OS 与 CPU 架构，并选择匹配的虚拟化后端</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>按目标架构选择 macOS 恢复镜像版本</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>缺少依赖或能力时，直接告诉你缺什么</li>
+            </ul>
+          </div>
+
+          <div class="stage-panel" id="stage-prepare" role="tabpanel" aria-labelledby="stage-tab-prepare" hidden>
+            <div class="stage-head">
+              <div>
+                <h3>把安装需要的一切，准备好。</h3>
+                <p>解析 Apple 软件更新目录，获取与目标架构匹配的恢复镜像，并组装启动所需的 OpenCore、驱动与系统盘。</p>
+              </div>
+              <span class="stage-badge">自动准备</span>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>idunn-cli prepare macos-26-x86_64</span><span class="term-schematic">流程示意</span></div>
+              <pre><code><span class="tok-cmd">$ idunn-cli prepare macos-26-x86_64</span>
+<span class="tok-key">→</span> 获取恢复镜像
+<span class="tok-key">→</span> 校验签名与分块
+<span class="tok-key">→</span> 转换可启动磁盘
+<span class="tok-key">→</span> 生成 OpenCore 与驱动配置
+<span class="tok-key">→</span> 创建 80 GiB 虚拟系统盘
+<span class="tok-ok">✓ 准备完成</span></code></pre>
+            </div>
+            <ul class="stage-points">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>恢复镜像断点续传，SHA-1、RSA-2048 与逐块 SHA-256 校验</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>OpenCore、Lilu / VirtualSMC / WhateverGreen 等组件自动获取并配置</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>创建 80 GiB qcow2 系统盘，准备完成后直接进入启动</li>
+            </ul>
+            <p class="stage-note">QEMU 路径默认由 OpenCore VirtualSMC 提供 SMC，OSK 可留空；设置中心可切换 SMC 后端；仅启用 QEMU AppleSMC 兼容模式（或设置 `IDUNN_QEMU_APPLESMC=1`）时需要自备 OSK（设置中心或 `IDUNN_OSK`）。应用不捆绑该密钥。</p>
+          </div>
+
+          <div class="stage-panel" id="stage-install" role="tabpanel" aria-labelledby="stage-tab-install" hidden>
+            <div class="stage-head">
+              <div>
+                <h3>点下运行，进入安装画面。</h3>
+                <p>QEMU 虚拟机启动后，画面直接嵌入 Idunn 窗口。鼠标、滚轮、键盘与全屏操作都通过内嵌 VNC 控制台完成。</p>
+              </div>
+              <span class="stage-badge">内嵌控制台</span>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>IDUNN // 控制台</span><span class="term-schematic">流程示意</span></div>
+              <pre><code><span class="tok-key">→</span> 启动虚拟机
+<span class="tok-key">→</span> 连接 VNC 画面
+<span class="tok-key">→</span> 恢复界面 · Disk Utility · 安装器
+   <span class="tok-dim">键鼠输入 / 滚轮 / 全屏 / 粘贴宿主剪贴板</span></code></pre>
+            </div>
+            <ul class="stage-points">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>在 Idunn 窗口里操作 Disk Utility、格式化磁盘与 macOS 安装器</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>「自动安装（实验性）」按画面检测等待按钮出现（如许可协议 Agree）再点击，恢复界面到安装器可全自动完成；开始前需在设置中填写首次安装账户（用户名 / 密码）</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>进入桌面后保存为模板，之后的启动不再重复安装</li>
+            </ul>
+            <p class="stage-note">自动安装与 Setup Assistant 自动化均为实验性功能：开始前需在设置中填写本地账户的用户名与密码（仅内存保存），整段流程仍以全新安装环境实机复验为准。首次安装耗时取决于网络与机器性能。</p>
+          </div>
+
+          <div class="stage-panel" id="stage-template" role="tabpanel" aria-labelledby="stage-tab-template" hidden>
+            <div class="stage-head">
+              <div>
+                <h3>安装一次，把时间省在以后。</h3>
+                <p>保存为模板会把当前系统盘写入名为 installed 的内部快照。此后每次启动，Idunn 先把系统盘恢复到该快照，再引导 macOS。</p>
+              </div>
+              <span class="stage-badge">磁盘级快照</span>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>IDUNN // 模板</span><span class="term-schematic">流程示意</span></div>
+              <pre><code><span class="tok-cmd">保存为模板</span>
+  <span class="tok-key">⏸</span> 暂停虚拟机
+  <span class="tok-key">→</span> 写入 installed 快照
+  <span class="tok-key">→</span> 恢复运行
+<span class="tok-cmd">下次启动</span>
+  <span class="tok-key">→</span> 恢复系统盘快照
+  <span class="tok-key">→</span> 直接引导 macOS</code></pre>
+            </div>
+            <ul class="stage-points">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>模板可以覆盖更新，也可以重置为未安装状态</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>模板就绪后不再挂载恢复安装介质，避免每次启动出现 Base System 提示</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>快照缺失时会清除过期标记并继续启动，不会把你卡在坏状态里</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section download" id="download">
+      <div class="container">
+        <div class="download-card reveal">
+          <div class="download-copy">
+            <span class="eyebrow">DOWNLOAD // 获取 Idunn</span>
+            <h2>把第一台 macOS 虚拟机，<br>交给 Idunn。</h2>
+            <p>当前提供 Linux x86_64 发布版本。下载 AppImage，赋予可执行权限，就可以开始你的第一次准备。</p>
+            <div class="download-actions">
+              <a class="btn btn-primary btn-lg" href="https://github.com/abccyz/idunn/releases/latest">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+                前往 GitHub Releases 下载
+              </a>
+              <a class="btn btn-ghost btn-lg" href="https://github.com/abccyz/idunn/releases/download/v0.2.81/idunn_0.2.81_amd64.deb" download>
+                下载 .deb
+              </a>
+            </div>
+            <p class="download-meta">v0.2.81 · Linux x86_64 · AppImage / .deb · GPL-3.0-or-later</p>
+
+            <div class="deps">
+              <div class="deps-head"><span>Linux 运行依赖</span><span class="deps-os">按发行版安装</span></div>
+              <div class="deps-line">
+                <code>qemu-system-x86 · ovmf · qemu-utils</code>
+                <button class="copy-btn" type="button" data-copy="qemu-system-x86 ovmf qemu-utils" aria-label="复制依赖包名">
+                  <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg><span>复制</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="platforms">
+            <div class="platforms-head"><span>平台支持</span><span>虚拟化后端</span></div>
+            <div class="platform-row is-current">
+              <div class="platform-name"><strong>Linux</strong><span>x86_64</span></div>
+              <span class="platform-backend">QEMU + KVM</span>
+              <span class="platform-status status--now">当前版本</span>
+            </div>
+            <div class="platform-row">
+              <div class="platform-name"><strong>Windows</strong><span>x86_64</span></div>
+              <span class="platform-backend">QEMU + WHPX</span>
+              <span class="platform-status status--wait">验证中</span>
+            </div>
+            <div class="platform-row">
+              <div class="platform-name"><strong>macOS</strong><span>Apple 芯片</span></div>
+              <span class="platform-backend">Virtualization.framework</span>
+              <span class="platform-status status--wait">验证中</span>
+            </div>
+            <div class="platform-row">
+              <div class="platform-name"><strong>Linux</strong><span>arm64</span></div>
+              <span class="platform-backend">QEMU TCG</span>
+              <span class="platform-status status--later">研究中</span>
+            </div>
+            <div class="requirements">
+              <span class="req-title">Linux x86_64 要求</span>
+              <ul>
+                <li>支持 KVM（VT-x / AMD-V）的 x86_64 处理器</li>
+                <li>至少 8 GB 内存，建议 16 GB</li>
+                <li>至少 80 GB 可用磁盘空间，使用真实文件系统而非 /tmp</li>
+              </ul>
+            </div>
+            <p class="platform-note">当前发布包仅覆盖 Linux x86_64；其他平台会在完成验证后加入下载区。</p>
+          </div>
+        </div>
+        <p class="download-fineprint">Idunn 不捆绑 Apple 固件、镜像或密钥，恢复镜像与组件在运行时获取。macOS 是 Apple Inc. 的商标；本项目与 Apple Inc. 无关联。</p>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="container faq-grid">
+        <div class="faq-aside reveal">
+          <span class="eyebrow">FAQ // 常见问题</span>
+          <h2>开始之前，<br>你可能想知道。</h2>
+          <p class="section-sub">还有别的问题？欢迎到 GitHub 提 issue 或参与讨论。</p>
+          <a class="text-link" href="https://github.com/tiann/iDroid/tree/main/idunn" target="_blank" rel="noopener noreferrer">
+            查看 Idunn 源码
+            <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg>
+          </a>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>Idunn 和 iDroid 是什么关系？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>Idunn 借鉴 iDroid 的一键式体验，但采用不同的技术路线：它在桌面宿主上用 QEMU/KVM（或对应平台后端）运行完整 macOS 虚拟机，不移植 iDroid 的 arm64 用户态兼容层。项目代码位于 iDroid 仓库的 <code>idunn</code> 目录中。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>需要自己准备 macOS 镜像、OpenCore 或驱动吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>首次运行会自动从 Apple 软件更新目录、恢复镜像服务与 GitHub 获取所需镜像和组件，OpenCore 配置、ESP 与系统盘由 Idunn 生成。默认 SMC 由 OpenCore VirtualSMC 提供，OSK 是可选兼容密钥；仅在设置中心切换到 QEMU AppleSMC 兼容后端（或启用 <code>IDUNN_QEMU_APPLESMC=1</code>）时需要在设置中心填写或通过 <code>IDUNN_OSK</code> 提供。应用本身不捆绑 Apple 固件、镜像或密钥。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>我的 Linux 电脑要达到什么配置？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>x86_64 Linux 宿主、可用的 KVM（VT-x / AMD-V）；至少 8 GB 内存（建议 16 GB）；至少 80 GB 可用磁盘空间；安装 <code>qemu-system-x86</code>、<code>ovmf</code> 与 <code>qemu-utils</code>。想要显卡直通，还需要支持 IOMMU 的平台与兼容的 AMD 显卡。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>为什么 x86_64 版本最高是 macOS 26？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>macOS 26 是 Apple 最后一个支持 Intel 架构的版本。Idunn 的 x86_64 路径以 macOS 26 为目标；Apple 芯片宿主则走 arm64 的 Apple Virtualization 后端，目前仍在真机验证阶段。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>第一次安装要多久？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>取决于网络速度与机器性能。下载、校验与准备通常比安装本身快；在当前实测环境中，8 GB 内存 / 4 vCPU 的虚拟机走完完整安装用了数小时。安装完成并保存模板后，后续启动会直接回到已安装的系统，不需要重新安装。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>数据放在哪里？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>Linux 下默认数据目录为 <code>~/.local/share/idunn</code>，可通过 <code>IDUNN_DATA_DIR</code> 指定。恢复镜像、OpenCore、虚拟磁盘与模板快照都在该目录中；系统盘安装后会增长到数十 GB，请把它放在有足够空间的真实文件系统上。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>现在支持哪些平台？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>当前发布包面向 Linux x86_64（QEMU + KVM）。Windows x86_64（QEMU + WHPX）与 macOS arm64（Apple Virtualization）路径已接入，但仍在等待真机验证；Linux arm64 的 QEMU TCG 路径处于研究阶段。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>项目是什么许可？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-answer">
+              <p>Idunn 以 GPL-3.0-or-later 许可发布，源码位于 GitHub。它是独立开源项目，与 Apple Inc. 无关联；macOS 是 Apple Inc. 的商标。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section credits" id="credits">
+      <div class="container">
+        <div class="section-head section-head--split reveal">
+          <div>
+            <span class="eyebrow">CREDITS // 鸣谢</span>
+            <h2>站在开源之上。</h2>
+            <p class="section-sub">Idunn 把许多成熟的开源项目组合成一条完整路径。感谢这些项目的维护者与贡献者，让在 Linux 上运行 macOS 不必从零开始。</p>
+          </div>
+          <div class="thanks-stamp" aria-hidden="true">
+            <span>OPEN SOURCE</span>
+            <strong>THANK YOU</strong>
+          </div>
+        </div>
+
+        <div class="credit-grid">
+          <article class="credit-card reveal">
+            <header class="credit-head">
+              <span class="credit-icon"><svg class="icon" aria-hidden="true"><use href="#i-chip"></use></svg></span>
+              <div>
+                <h3>虚拟化与引导</h3>
+                <p>把固件、虚拟机与 macOS 引导链连接起来。</p>
+              </div>
+            </header>
+            <ul class="credit-list">
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://www.qemu.org/" target="_blank" rel="noopener noreferrer">QEMU<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">GPL-2.0</span>
+                </div>
+                <p>虚拟机、设备模拟与 QMP 管理。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://www.linux-kvm.org/" target="_blank" rel="noopener noreferrer">KVM<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">GPL-2.0</span>
+                </div>
+                <p>Linux 内核硬件虚拟化加速。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/tianocore/edk2" target="_blank" rel="noopener noreferrer">OVMF / EDK II<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-2-Clause-Patent</span>
+                </div>
+                <p>UEFI 固件与变量存储。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/acidanthera/OpenCorePkg" target="_blank" rel="noopener noreferrer">OpenCore<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-3-Clause</span>
+                </div>
+                <p>引导配置与 EFI 启动环境。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/acidanthera/Lilu" target="_blank" rel="noopener noreferrer">Lilu<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-3-Clause</span>
+                </div>
+                <p>内核扩展加载与修补框架。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/acidanthera/VirtualSMC" target="_blank" rel="noopener noreferrer">VirtualSMC<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-3-Clause</span>
+                </div>
+                <p>SMC 仿真与硬件信息桥接。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/acidanthera/WhateverGreen" target="_blank" rel="noopener noreferrer">WhateverGreen<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-3-Clause</span>
+                </div>
+                <p>GPU 兼容与显示修复。</p>
+              </li>
+            </ul>
+          </article>
+
+          <article class="credit-card reveal">
+            <header class="credit-head">
+              <span class="credit-icon"><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg></span>
+              <div>
+                <h3>应用与系统</h3>
+                <p>从界面渲染、异步任务到硬件探测。</p>
+              </div>
+            </header>
+            <ul class="credit-list">
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://www.rust-lang.org/" target="_blank" rel="noopener noreferrer">Rust<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>主语言、工具链与标准库。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/iced-rs/iced" target="_blank" rel="noopener noreferrer">iced<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>桌面 GUI 框架与事件循环。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/linebender/tiny-skia" target="_blank" rel="noopener noreferrer">tiny-skia<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">BSD-3-Clause</span>
+                </div>
+                <p>2D 渲染后端，经 iced 使用。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/tokio-rs/tokio" target="_blank" rel="noopener noreferrer">Tokio<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>异步运行时，支撑 iced 的异步任务。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://serde.rs/" target="_blank" rel="noopener noreferrer">serde<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>设置与结构化数据序列化。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/GuillaumeGomez/sysinfo" target="_blank" rel="noopener noreferrer">sysinfo<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>跨平台内存与磁盘探测。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/madsmtm/objc2" target="_blank" rel="noopener noreferrer">objc2<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>macOS 与 Apple Virtualization 的 Rust 绑定。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/mozilla/Fira" target="_blank" rel="noopener noreferrer">Fira Sans<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">SIL OFL 1.1</span>
+                </div>
+                <p>界面字体，经 iced 嵌入。</p>
+              </li>
+            </ul>
+          </article>
+
+          <article class="credit-card reveal">
+            <header class="credit-head">
+              <span class="credit-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg></span>
+              <div>
+                <h3>镜像与文件</h3>
+                <p>下载、解包、校验与虚拟磁盘的工具箱。</p>
+              </div>
+            </header>
+            <ul class="credit-list">
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://crates.io/crates/udif" target="_blank" rel="noopener noreferrer">udif<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>UDIF / DMG 流式解压。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/algesten/ureq" target="_blank" rel="noopener noreferrer">ureq<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>HTTPS 下载请求。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/zip-rs/zip2" target="_blank" rel="noopener noreferrer">zip<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>安装包与 OpenCore 压缩包解压。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/rust-lang/flate2-rs" target="_blank" rel="noopener noreferrer">flate2<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>gzip / deflate 流式解压。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/rafalh/rust-fatfs" target="_blank" rel="noopener noreferrer">fatfs<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>64 MiB FAT32 EFI 系统分区。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/ebarnard/rust-plist" target="_blank" rel="noopener noreferrer">plist<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT</span>
+                </div>
+                <p>OpenCore 配置读写。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/RustCrypto/hashes" target="_blank" rel="noopener noreferrer">RustCrypto: sha1 / sha2<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>镜像与清单的摘要校验。</p>
+              </li>
+              <li>
+                <div class="credit-title">
+                  <a class="credit-name" href="https://github.com/rust-num/num-bigint" target="_blank" rel="noopener noreferrer">num-bigint<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+                  <span class="credit-license">MIT OR Apache-2.0</span>
+                </div>
+                <p>RSA 签名验证的大整数运算。</p>
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="credit-foot reveal">
+          <p>这里列出的是 Idunn 直接使用、或随 iced 引入的主要开源项目；完整的 Rust 依赖、版本与校验信息见 <a href="../../Cargo.lock">Cargo.lock</a>。各组件的版权与许可归其作者所有，具体条款以对应项目仓库为准。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="回到 Idunn 首页">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-mark"></use></svg></span>
+            <span class="brand-text"><strong>IDUNN</strong><small>macOS on Linux</small></span>
+          </a>
+          <p>名字来自北欧神话中掌管青春苹果的女神 Iðunn。我们想把 macOS 带回 Linux 桌面，用一条清晰、可控的路径。</p>
+          <span class="footer-status"><i aria-hidden="true"></i>v0.1.0 · Linux x86_64 已发布</span>
+        </div>
+
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="#features">特色功能</a>
+          <a href="#layouts">界面布局</a>
+          <a href="#how">运行流程</a>
+          <a href="#download">下载</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="../install.md">首次安装指南</a>
+          <a href="../../README.md">项目 README</a>
+          <a href="../../ROADMAP.md">路线图</a>
+          <a href="../setup-assistant.md">Setup Assistant 记录</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/tiann/iDroid/tree/main/idunn" target="_blank" rel="noopener noreferrer">Idunn 源码</a>
+          <a href="https://github.com/tiann/iDroid" target="_blank" rel="noopener noreferrer">iDroid 仓库</a>
+          <a href="#credits">开源鸣谢</a>
+          <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GPL-3.0 许可</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Idunn authors · GPL-3.0-or-later</span>
+        <span>独立开源项目，与 Apple Inc. 无关联。macOS 是 Apple Inc. 的商标。应用不包含 Apple 的固件、镜像或密钥。</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

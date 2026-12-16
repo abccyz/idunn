@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Idunn
+Comment=Run macOS from a single click
+Exec=idunn
+Icon=idunn
+Terminal=false
+Categories=System;Emulator;

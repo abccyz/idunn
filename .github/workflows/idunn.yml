@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds and tests Idunn (the Linux/Windows/macOS front end that runs macOS in
+# a VM) on the three desktop platforms and uploads the resulting binaries.
+name: Idunn
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: idunn-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install QEMU image tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-utils
+      - name: Unit tests
+        run: cargo test --workspace
+      - name: Format (Linux)
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Clippy (all platforms)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Cross-target clippy (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
+          cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
+          cargo clippy --workspace --all-targets --target x86_64-apple-darwin -- -D warnings
+          cargo clippy --workspace --all-targets --target aarch64-apple-darwin -- -D warnings
+      - name: Build CLI and helper
+        run: cargo build -p idunn-cli -p idunn-helper
+      - name: Build GUI
+        run: cargo build -p idunn
+      - name: Probe on the runner (Linux)
+        if: runner.os == 'Linux'
+        run: cargo run -q -p idunn-cli -- probe
+      - name: Release build
+        run: cargo build --release -p idunn -p idunn-cli
+      - name: Package Linux (.deb)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release -p idunn-helper
+          sh scripts/package-linux.sh dist
+      - name: Package Linux (AppImage)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fL --retry 3 --retry-delay 2 --retry-all-errors -o /tmp/appimagetool \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool APPIMAGE_EXTRACT_AND_RUN=1 sh scripts/package-appimage.sh dist
+      - name: Package macOS (.app zip)
+        if: runner.os == 'macOS'
+        run: sh scripts/package-macos.sh dist
+      - name: Package Windows (zip)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
+      - name: Verify Windows PE subsystem
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $py = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "py" }
+          & $py scripts/check-pe.py dist/idunn.exe --subsystem windows
+          & $py scripts/check-pe.py dist/idunn-cli.exe --subsystem console
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: idunn-${{ matrix.os }}
+          path: |
+            dist/
+            target/release/idunn
+            target/release/idunn.exe
+          if-no-files-found: ignore

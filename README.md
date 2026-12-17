@@ -2,6 +2,8 @@
 
 # Idunn
 
+**中文** | [English](README.en.md)
+
 在 Linux、macOS 与 Windows 上一键运行 macOS 的桌面应用，参考 iDroid 的一键式体验：
 打开应用、选目标系统、点「运行」。
 

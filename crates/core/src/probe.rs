@@ -4,7 +4,7 @@
 //! disk space and the QEMU toolchain, on Linux, Windows and macOS.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use sysinfo::{Disks, System};
@@ -419,14 +419,45 @@ fn kernel_version(release: &str) -> Option<(u32, u32)> {
     Some((major, minor))
 }
 
-fn reims_ctl_installed() -> bool {
-    let name = if cfg!(windows) {
+/// Directories `reims-ctl` can live in: `PATH` first, then the places the
+/// reims-vgpu installer puts it. A GUI launched from the desktop often has a
+/// `PATH` without those user directories (the installer puts `reims-ctl`
+/// beside cargo in `~/.cargo/bin`), so looking only at `PATH` reports a
+/// false "not found".
+fn reims_ctl_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|paths| std::env::split_paths(&paths).collect())
+        .unwrap_or_default();
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from);
+    if let Some(home) = home {
+        dirs.push(home.join(".cargo").join("bin"));
+        dirs.push(home.join(".local").join("bin"));
+    }
+    #[cfg(unix)]
+    {
+        dirs.push(PathBuf::from("/usr/local/bin"));
+        dirs.push(PathBuf::from("/usr/bin"));
+    }
+    dirs
+}
+
+fn reims_ctl_name() -> &'static str {
+    if cfg!(windows) {
         "reims-ctl.exe"
     } else {
         "reims-ctl"
-    };
-    std::env::var_os("PATH")
-        .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(name).is_file()))
+    }
+}
+
+fn reims_ctl_in_dirs(dirs: &[PathBuf]) -> bool {
+    let name = reims_ctl_name();
+    dirs.iter().any(|dir| dir.join(name).is_file())
+}
+
+fn reims_ctl_installed() -> bool {
+    reims_ctl_in_dirs(&reims_ctl_dirs())
 }
 
 fn reims_vgpu_note_from(
@@ -439,20 +470,25 @@ fn reims_vgpu_note_from(
         return None;
     }
     if !vulkan {
-        return Some("未检测到与硬件 GPU 匹配的 Vulkan ICD".to_string());
+        return Some("未检测到与硬件 GPU 匹配的 Vulkan ICD（reims-vgpu 尚未接入）".to_string());
     }
     let kernel = kernel.unwrap_or("未知");
     let Some(version) = kernel_version(kernel) else {
-        return Some(format!("Vulkan 可用，但无法识别 Linux 内核版本 {kernel}"));
+        return Some(format!(
+            "Vulkan 可用，但无法识别 Linux 内核版本 {kernel}（reims-vgpu 尚未接入）"
+        ));
     };
     // reims-vgpu refuses macOS VMs on older kernels (7.2 is its current floor).
     if version < (7, 2) {
         return Some(format!(
-            "Vulkan 可用，但 Linux 内核 {kernel} < 7.2（驱动要求）"
+            "Vulkan 可用，但 Linux 内核 {kernel} < 7.2（驱动要求；reims-vgpu 尚未接入）"
         ));
     }
     if !reims_ctl {
-        return Some("Vulkan 与内核满足要求，但未检测到 reims-ctl".to_string());
+        return Some(
+            "Vulkan 与内核满足要求，但未检测到 reims-ctl（安装 reims-vgpu 后可用；Idunn 尚未接入该后端）"
+                .to_string(),
+        );
     }
     Some(
         "reims-vgpu：环境前置条件已具备（Vulkan + 内核 ≥7.2 + reims-ctl）；Idunn 尚未接入该后端"
@@ -975,10 +1011,32 @@ mod tests {
                 .contains("reims-ctl")
         );
         assert!(
+            reims_vgpu_note_from(&linux, true, Some("7.2"), false)
+                .unwrap()
+                .contains("尚未接入")
+        );
+        assert!(
             reims_vgpu_note_from(&linux, true, Some("7.2"), true)
                 .unwrap()
                 .contains("尚未接入")
         );
+    }
+
+    #[test]
+    fn reims_ctl_is_found_in_an_extra_directory() {
+        let dir = std::env::temp_dir().join(format!(
+            "idunn-reims-ctl-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(!reims_ctl_in_dirs(std::slice::from_ref(&dir)));
+        std::fs::write(dir.join(reims_ctl_name()), b"#!/bin/sh\n").unwrap();
+        assert!(reims_ctl_in_dirs(&[dir.clone()]));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

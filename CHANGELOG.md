@@ -13,6 +13,10 @@
 - 自动安装开始前必须在设置页填写「首次安装账户」（用户名 Full Name + 密码，仅 ASCII、仅内存保存）；未填写时点击自动安装会自动打开设置页并提示。凭据优先于 `IDUNN_SETUP_FULL_NAME`/`IDUNN_SETUP_PASSWORD` 环境变量。
 - 全程自动：自动安装脚本结束后，当系统进入画面稳定、浅色的 Setup Assistant 时自动执行阶段一（含用上述凭据创建账户）并在阶段完成后自动执行阶段二，无需再点「继续自动设置」；VM 停止/重启/重置时自动流复位。
 
+### 环境检测
+- reims-vgpu 前置检查修正：`reims-ctl` 不再只查 `PATH`，还查 `~/.cargo/bin`、`~/.local/bin`、`/usr/local/bin`、`/usr/bin`（桌面启动的 GUI 的 PATH 往往不含这些目录，会误报“未检测到 reims-ctl”）；所有缺失分支都标注“Idunn 尚未接入该后端”；新增 `reims_ctl_in_dirs` 单测。
+- 本机（RTX 5070 Ti / Linux 7.3）已安装 reims-vgpu 预编译包（GitHub Releases 2026-12-14.9260837，SHA-256 校验通过，解压在 `~/.local/share/reims-vgpu/…`，`reims-ctl`/`reims-util`/`reims-restore` 链接到 `~/.cargo/bin`）；`reims-ctl doctor` 全项 ok（`/dev/kvm`、`/dev/udmabuf`、Vulkan NVIDIA ICD 可用），`idunn-cli probe` 显示“环境前置条件已具备……Idunn 尚未接入该后端”。
+
 ### 镜像
 - 修复 `fetch_sample_plist` 仍走 `ureq::get` 快捷调用导致的必现失败（`default-features = false` + `native-tls` 下默认 agent 无 TLS 连接器，报 "no TLS backend is configured"）：改用配置了 native-tls 连接器与瞬时重试的 `image::fetch_bytes`。
 - OpenCore `Sample.plist` 与发布 zip 增加 SHA-256 固定校验；直连 GitHub 失败或不符固定值时按序回退镜像（raw→jsDelivr、releases→gh-proxy），已有 zip 校验不通过时自动重新下载。新增镜像候选单测。

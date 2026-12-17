@@ -204,6 +204,7 @@
 - [x] guest GPU 加速按机器条件自动匹配：仅当 Linux 具备 IOMMU 组、vfio-pci 且存在 macOS 可用的 AMD GPU 时选择 VFIO 直通；优先非 boot_vga GPU，其次已绑定 vfio-pci 的设备；NVIDIA/Intel/未知厂商按软件渲染；Apple Silicon 由 VZ 提供半虚拟 GPU；新增 `gpu_passthrough_requires_machine_support`、`gpu_passthrough_prefers_non_boot_gpu` 单测
 - [x] 跨平台 GPU 探测与策略展示：Linux sysfs、Windows `Win32_VideoController`（PowerShell CIM）、macOS `system_profiler SPDisplaysDataType -json`；`Gpu.name` 记录型号，`Hardware.acceleration_note(&Platform)` 输出自动选择原因；UI 环境页 / `idunn-cli probe` / 诊断报告均显示 `guest_gpu`，Apple VZ 显示半虚拟化 GPU；新增 Windows/macOS 解析与策略说明 3 个单测
 - [x] Vulkan / reims-vgpu 前置条件检测：按 GPU 厂商匹配 Vulkan ICD、读取 Linux 内核版本（reims-vgpu 当前要求 ≥7.2）、检测 PATH 中的 `reims-ctl`；环境页 / `idunn-cli probe` / 诊断报告显示缺失项，并明确“Idunn 尚未接入该后端”；本机正确显示 Vulkan 可用但内核 7.0.0-48 < 7.2；新增内核版本解析与前置条件说明单测
+- [x] reims-ctl 检测修正 + 本机装好前置：`reims-ctl` 除 `PATH` 外还查 `~/.cargo/bin`、`~/.local/bin`、`/usr/local/bin`、`/usr/bin`（桌面启动的 GUI 的 PATH 常缺 `~/.cargo/bin`，会误报“未检测到 reims-ctl”），各缺失分支都标注“Idunn 尚未接入该后端”；本机经 gh-proxy 镜像下载 GitHub Releases 2026-12-14.9260837 预编译包（SHA-256 校验通过）解压到 `~/.local/share/reims-vgpu/…`，把 `reims-ctl`/`reims-util`/`reims-restore` 链接到 `~/.cargo/bin`；`reims-ctl doctor` 显示内核 7.3、Vulkan（RTX 5070 Ti）、`/dev/kvm`、`/dev/udmabuf` 均可用，`idunn-cli probe` 显示前置条件已具备（后端仍未接入）
 - [ ] 直通实测（本机为 NVIDIA，不适用；需 AMD 显卡机器）
 - 验收：有 AMD 显卡的机器上直通后 macOS 使用硬件渲染
 

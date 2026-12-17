@@ -7,6 +7,16 @@
 
 名字取自北欧神话中掌管青春苹果的女神 Iðunn——苹果在 Linux 上重生。
 
+## 运行截图
+
+以下截图来自 Idunn 实际启动的 macOS Tahoe 虚拟机（x86_64），覆盖进入恢复环境、磁盘工具、选择目标磁盘和安装 macOS 的过程：
+
+| macOS 恢复环境 | 磁盘工具 |
+| --- | --- |
+| ![macOS 恢复环境](docs/recovery-screen.png) | ![磁盘工具](docs/disk-utility.png) |
+| **安装器选择目标磁盘** | **macOS 安装进度** |
+| ![安装器选择目标磁盘](docs/installer-select-disk.png) | ![macOS 安装进度](docs/installer.png) |
+
 ## 当前状态
 
 - `idunn-core`：硬件探测（KVM、VT-x/AMD-V、IOMMU、GPU、内存、磁盘）、QEMU 命令行生成、
